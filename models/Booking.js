@@ -5,7 +5,8 @@ const Booking = sequelize.define('Booking', {
   customerName: { type: DataTypes.STRING, allowNull: false },
   contactNumber: { type: DataTypes.STRING, allowNull: false },
   bookingDate: { type: DataTypes.DATEONLY, allowNull: false },
-  propertyTitle: { type: DataTypes.STRING }, // Snapshot of property name
+  // Keeping propertyTitle as a snapshot in case Property is deleted later
+  propertyTitle: { type: DataTypes.STRING }, 
   status: { type: DataTypes.STRING, defaultValue: 'Pending' }
 });
 
