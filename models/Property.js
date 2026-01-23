@@ -13,4 +13,24 @@ const Property = sequelize.define('Property', {
   imageUrl: { type: DataTypes.STRING },
 });
 
+// Add virtual field to get primary album image
+Property.prototype.getPrimaryAlbumImage = async function() {
+  const PropertyAlbum = require('./PropertyAlbum');
+  return await PropertyAlbum.findOne({
+    where: { 
+      propertyId: this.id,
+      isPrimary: true 
+    }
+  });
+};
+
+// Add method to get all album images
+Property.prototype.getAlbumImages = async function() {
+  const PropertyAlbum = require('./PropertyAlbum');
+  return await PropertyAlbum.findAll({
+    where: { propertyId: this.id },
+    order: [['order', 'ASC']]
+  });
+};
+
 module.exports = Property;

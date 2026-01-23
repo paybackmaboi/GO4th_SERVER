@@ -13,4 +13,11 @@ router.put('/:id', propertyController.upload.single('image'), propertyController
 
 router.delete('/:id', propertyController.deleteProperty);
 
+// Album routes
+router.get('/:propertyId/album', propertyController.getPropertyAlbum);
+router.post('/:propertyId/album', propertyController.uploadMultiple, propertyController.addImagesToAlbum);
+router.put('/album/:id', propertyController.updateAlbumImage);
+router.delete('/album/:id', propertyController.deleteAlbumImage);
+router.post('/:propertyId/album/reorder', propertyController.reorderAlbumImages);
+
 module.exports = router;
