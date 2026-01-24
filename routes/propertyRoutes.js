@@ -2,12 +2,13 @@ const express = require('express');
 const router = express.Router();
 const propertyController = require('../controllers/propertyController');
 
-// Map URL paths to Controller functions
+router.get('/listed', propertyController.getListedProperties);
+router.get('/mine', propertyController.getMyProperties);
 router.get('/', propertyController.getAllProperties);
-router.get('/mine', propertyController.getMyProperties); // Get owner's properties
 router.get('/:id', propertyController.getPropertyById);
+router.get('/:id/availability', propertyController.getPropertyAvailability);
 
-// POST and PUT routes with file upload middleware
+
 router.post('/', propertyController.upload.single('image'), propertyController.createProperty);
 router.put('/:id', propertyController.upload.single('image'), propertyController.updateProperty);
 

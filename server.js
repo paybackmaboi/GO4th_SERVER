@@ -11,6 +11,12 @@ const Booking = require('./models/Booking');
 const Property = require('./models/Property');
 const Chat = require('./models/Chat');
 const Message = require('./models/Message');
+const FraudAlert = require('./models/FraudAlert');
+const VerificationDocument = require('./models/VerificationDocument');
+const MarketReport = require('./models/MarketReport');
+
+// Import Scheduler
+const { initScheduler } = require('./utils/scheduler');
 
 // Import Routes
 const authRoutes = require('./routes/authRoutes');
@@ -18,6 +24,10 @@ const propertyRoutes = require('./routes/propertyRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+const trafficRoutes = require('./routes/trafficRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
+const fraudRoutes = require('./routes/fraudRoutes');
+const verificationRoutes = require('./routes/verificationRoutes');
 
 const app = express();
 
@@ -67,6 +77,18 @@ Chat.belongsTo(User, { foreignKey: 'guestId', as: 'guest' });
 // Chat -> Messages
 Chat.hasMany(Message, { foreignKey: 'chatId' });
 Message.belongsTo(Chat, { foreignKey: 'chatId' });
+
+// Property -> FraudAlerts
+Property.hasMany(FraudAlert, { foreignKey: 'propertyId' });
+FraudAlert.belongsTo(Property, { foreignKey: 'propertyId' });
+
+// User -> VerificationDocuments
+User.hasMany(VerificationDocument, { foreignKey: 'userId' });
+VerificationDocument.belongsTo(User, { foreignKey: 'userId' });
+
+// User -> FraudAlerts (reporter)
+User.hasMany(FraudAlert, { foreignKey: 'reportedBy', as: 'reportedAlerts' });
+FraudAlert.belongsTo(User, { foreignKey: 'reportedBy', as: 'reporter' });
 // -------------------------------------------
 
 // Route Middleware
@@ -75,6 +97,10 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/chats', chatRoutes);
+app.use('/api/traffic', trafficRoutes);
+app.use('/api/super-admin', superAdminRoutes);
+app.use('/api/fraud', fraudRoutes);
+app.use('/api/verification', verificationRoutes);
 
 // Global Error Handler - Catches all unhandled errors
 app.use((err, req, res, next) => {
@@ -118,6 +144,7 @@ const PORT = process.env.PORT || 5000;
     console.log('✅ MySQL Database Connected');
 
     try {
+      // Schema is now synced - using alter: false to preserve data
       await sequelize.sync({ alter: false });
       console.log('✅ MySQL Database Synced with Relations');
     } catch (dbErr) {
@@ -131,10 +158,11 @@ const PORT = process.env.PORT || 5000;
     // Auto-Create Admin Account
     try {
       const [admin, created] = await User.findOrCreate({
-        where: { username: 'admin' },
+        where: { username: 'superadmin@gmail.com' },
         defaults: {
           password: 'password123',
-          role: 'admin'
+          role: 'admin',
+          fullName: 'Super Admin'
         }
       });
 
@@ -142,6 +170,9 @@ const PORT = process.env.PORT || 5000;
     } catch (e) {
       console.error('Seeding Error:', e);
     }
+
+    // Initialize scheduled jobs (occupancy cleanup)
+    initScheduler();
   } catch (err) {
     console.error('❌ Database connection failed:', err);
   } finally {

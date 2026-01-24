@@ -6,8 +6,16 @@ exports.login = async (req, res) => {
     const user = await User.findOne({ where: { username, password } });
 
     if (user) {
-      // Return role so frontend knows where to redirect
-      res.json({ success: true, role: user.role, username: user.username, id: user.id });
+      // Return role and verification fields so frontend knows where to redirect
+      res.json({
+        success: true,
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        verificationTier: user.verificationTier,
+        isIdVerified: user.isIdVerified,
+        isPropertyVerified: user.isPropertyVerified
+      });
     } else {
       res.status(401).json({ success: false, message: "Invalid credentials" });
     }
@@ -42,6 +50,16 @@ exports.register = async (req, res) => {
       }
     });
   } catch (err) {
+    console.error('[REGISTER ERROR]', err);
+
+    // Handle unique constraint violations
+    if (err.name === 'SequelizeUniqueConstraintError') {
+      const field = err.errors?.[0]?.path || 'field';
+      if (field === 'email' || field === 'username') {
+        return res.status(400).json({ error: 'This email is already registered. Please use a different email or login.' });
+      }
+    }
+
     res.status(500).json({ error: err.message });
   }
 };
